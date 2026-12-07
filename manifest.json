@@ -1,0 +1,32 @@
+{
+  "id": "bulk-add-tasks-pro",
+  "name": "Bulk Add Tasks Pro",
+  "version": "1.1.1",
+  "description": "Importador masivo avanzado de tareas y subtareas para Super Productivity 20.3.2+ con calendario interactivo, texto generado por IA, edición masiva, reordenamiento, plantillas reutilizables, autoguardado, deshacer importación, recuperación ante fallos y Liquid Glass.",
+  "manifestVersion": 1,
+  "minSupVersion": "20.3.2",
+  "author": "Bulk Add Tasks Pro Contributors",
+  "hooks": ["dataChanged"],
+  "permissions": [
+    "getTasks",
+    "getArchivedTasks",
+    "getAllProjects",
+    "addProject",
+    "getAllTags",
+    "addTag",
+    "addTask",
+    "updateTask",
+    "deleteTask",
+    "addTaskRepeatCfg",
+    "getDayContext",
+    "getActiveWorkContext",
+    "persistDataSynced",
+    "loadSyncedData",
+    "showSnack"
+  ],
+  "dataSharing": [],
+  "icon": "icon.svg",
+  "iFrame": true,
+  "sidePanel": false,
+  "uiKit": false
+}

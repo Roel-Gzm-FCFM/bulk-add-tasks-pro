@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es" data-sp-theme="light" data-sp-glass="0">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bulk Add Tasks Pro v1.1.1 — Super Productivity</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera minimalista -->
+    <header class="app-header glass-surface">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="14" height="18" rx="3"></rect>
+            <path d="M7 8h6"></path>
+            <path d="M7 12h6"></path>
+            <path d="M7 16h3.5"></path>
+            <circle cx="17.5" cy="17.5" r="4.5" fill="currentColor" fill-opacity="0.14"></circle>
+            <path d="M17.5 15.3v4.4"></path>
+            <path d="M15.3 17.5h4.4"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Bulk Add Tasks Pro</h1>
+          <div class="brand-meta">
+            <span id="connectionDot" class="status-dot"></span>
+            <span id="connectionLabel">Conectando con Super Productivity…</span>
+            <span>·</span>
+            <span>v1.1.1 · Offline</span>
+            <span id="autosavePill" class="autosave-pill">· Borrador guardado</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="standalone-theme-bar" aria-label="Selector de tema de vista previa">
+          <select id="standaloneThemeSelect" class="select" style="min-height:32px;padding:4px 8px;width:auto;" aria-label="Tema de vista previa">
+            <option value="light">Tema Claro</option>
+            <option value="dark">Tema Oscuro</option>
+            <option value="glass-light">Liquid Glass Claro</option>
+            <option value="glass-dark">Liquid Glass Oscuro</option>
+          </select>
+        </div>
+        <button id="btnTemplates" type="button" class="btn">Plantillas</button>
+        <button id="btnNewVisualTask" type="button" class="btn btn-primary">+ Nueva tarea</button>
+        <button id="btnSyntaxHelp" type="button" class="btn btn-ghost">Guía</button>
+      </div>
+    </header>
+
+    <!-- Banner de recuperación ante importación interrumpida -->
+    <div id="recoveryBannerContainer"></div>
+
+    <!-- Navegación móvil (Android) -->
+    <nav class="mobile-pane-tabs glass-surface" aria-label="Navegación móvil">
+      <button id="mobileTabInput" type="button" class="mobile-pane-tab active">Capturar</button>
+      <button id="mobileTabPreview" type="button" class="mobile-pane-tab">
+        Vista previa (<span id="mobilePreviewCount">0</span>)
+      </button>
+    </nav>
+
+    <!-- Área de trabajo principal -->
+    <main id="workspaceGrid" class="workspace-grid" data-mobile-pane="input">
+      <!-- Columna izquierda: Entrada -->
+      <section id="inputPanel" class="panel glass-surface" aria-label="Entrada de tareas">
+        <div class="panel-header">
+          <h2 class="panel-title">Entrada masiva</h2>
+          <div class="segmented" role="tablist" aria-label="Formato de entrada">
+            <button type="button" class="segmented-btn active" role="tab" aria-selected="true" data-mode="text">Texto</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-mode="ai">Texto IA</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-mode="csv">CSV</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-mode="json">JSON</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="input-toolbar">
+            <div class="input-toolbar-actions">
+              <button id="btnLoadExample" type="button" class="btn btn-sm">Ejemplo interactivo</button>
+              <button id="btnUploadFile" type="button" class="btn btn-sm">Archivo</button>
+              <input id="fileInput" type="file" accept=".txt,.md,.csv,.json" hidden />
+              <button id="btnExportDraft" type="button" class="btn btn-sm">Exportar JSON</button>
+            </div>
+            <button id="btnClearInput" type="button" class="btn btn-sm btn-ghost">Limpiar</button>
+          </div>
+
+          <div id="aiHintBox" class="ai-hint-box" hidden>
+            Pega directamente respuestas de <strong>ChatGPT, Gemini o Claude</strong> (encabezados <code>##</code>, negritas <code>**</code>, listas numeradas, checklists <code>- [ ]</code>, <code>Fecha:</code>, <code>Límite:</code> y notas <code>&gt;</code>).
+          </div>
+
+          <div id="syntaxBar" class="syntax-bar" aria-label="Atajos de sintaxis">
+            <button type="button" class="syntax-chip" data-insert="[Proyecto]\n">[Proyecto]</button>
+            <button type="button" class="syntax-chip" data-insert=" #etiqueta">#etiqueta</button>
+            <button type="button" class="syntax-chip" data-insert=" p1">p1 Alta</button>
+            <button type="button" class="syntax-chip" data-insert=" @mañana 09:00">@mañana 09:00</button>
+            <button type="button" class="syntax-chip" data-insert=" !2026-12-20">!límite</button>
+            <button type="button" class="syntax-chip" data-insert=" recordar:15m">recordar:15m</button>
+            <button type="button" class="syntax-chip" data-insert=" ~45m">~45m</button>
+            <button type="button" class="syntax-chip" data-insert=" repetir:semanal">repetir:semanal</button>
+            <button type="button" class="syntax-chip" data-insert=" ((Nota))">((nota))</button>
+          </div>
+
+          <div id="dropzone" class="editor-dropzone">
+            <textarea
+              id="rawInput"
+              class="code-textarea"
+              spellcheck="false"
+              aria-label="Contenido de tareas a importar"
+              placeholder="[Trabajo]&#10;Preparar presentación trimestral p1 #reunion @mañana 09:30 !2026-12-15 recordar:15m ~1h30m ((Revisar métricas))&#10;  Exportar gráficas de ventas ~25m&#10;  Confirmar agenda con el equipo"
+            ></textarea>
+          </div>
+
+          <div class="editor-footer-hint">
+            <span id="inputStats">0 líneas · Arrastra un archivo .txt, .md, .csv o .json</span>
+            <button id="btnParseNow" type="button" class="btn btn-sm">Actualizar vista</button>
+          </div>
+
+          <!-- Divulgación progresiva: Opciones avanzadas -->
+          <details class="advanced-details" id="advancedOptionsDetails">
+            <summary>Opciones de importación y duplicados</summary>
+            <div class="options-content">
+              <div class="options-grid">
+                <div class="field">
+                  <label for="defaultProjectSelect">Proyecto por defecto</label>
+                  <select id="defaultProjectSelect" class="select">
+                    <option value="">Sin proyecto (Bandeja de entrada)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="duplicatePolicySelect">Detección de duplicados</label>
+                  <select id="duplicatePolicySelect" class="select">
+                    <option value="skip">Omitir duplicados automáticamente</option>
+                    <option value="warn">Solo advertir (importar igual)</option>
+                    <option value="allow">Permitir duplicados sin aviso</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="defaultTagsInput">Etiquetas por defecto (separadas por coma)</label>
+                <input id="defaultTagsInput" type="text" class="input" placeholder="Ej: trabajo, urgente" />
+              </div>
+
+              <div class="toggles-row">
+                <label class="toggle-label">
+                  <input id="optAutoCreateProjects" type="checkbox" checked />
+                  Crear proyectos faltantes
+                </label>
+                <label class="toggle-label">
+                  <input id="optAutoCreateTags" type="checkbox" checked />
+                  Crear etiquetas faltantes
+                </label>
+                <label class="toggle-label">
+                  <input id="optStripBullets" type="checkbox" checked />
+                  Quitar viñetas (-, *, [ ])
+                </label>
+                <label class="toggle-label">
+                  <input id="optCheckArchived" type="checkbox" />
+                  Incluir archivadas en duplicados
+                </label>
+                <label class="toggle-label">
+                  <input id="optAutoSaveDraft" type="checkbox" checked />
+                  Guardar borrador automáticamente
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Vista Previa Editable -->
+      <section id="previewPanel" class="panel glass-surface" aria-label="Vista previa editable">
+        <div class="panel-header">
+          <h2 class="panel-title">Vista previa editable</h2>
+          <div class="input-toolbar-actions">
+            <button id="btnSelectAll" type="button" class="btn btn-sm btn-ghost">Sel. todo</button>
+            <button id="btnBulkEditOpen" type="button" class="btn btn-sm" disabled>Edición masiva</button>
+            <button id="btnRefreshSP" type="button" class="btn btn-sm">Sincronizar SP</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="metrics-strip">
+            <div class="metric-item">
+              <span id="metricTasks" class="metric-value">0</span>
+              <span class="metric-label">Tareas</span>
+            </div>
+            <div class="metric-item">
+              <span id="metricSubtasks" class="metric-value">0</span>
+              <span class="metric-label">Subtareas</span>
+            </div>
+            <div class="metric-item">
+              <span id="metricEstimate" class="metric-value">0m</span>
+              <span class="metric-label">Estimación</span>
+            </div>
+            <div class="metric-item">
+              <span id="metricIssues" class="metric-value">0</span>
+              <span class="metric-label">Errores / Dupl.</span>
+            </div>
+          </div>
+
+          <div class="preview-toolbar">
+            <div class="filter-pills" role="group" aria-label="Filtrar tareas">
+              <button type="button" class="filter-pill active" data-filter="all">Todas</button>
+              <button type="button" class="filter-pill" data-filter="valid">Válidas</button>
+              <button type="button" class="filter-pill" data-filter="errors">Errores</button>
+              <button type="button" class="filter-pill" data-filter="duplicates">Duplicadas</button>
+            </div>
+            <span id="newEntitiesHint" style="font-size:12px;color:var(--bp-text-muted);"></span>
+          </div>
+
+          <!-- Barra contextual rápida de acciones masivas -->
+          <div id="bulkBar" class="bulk-bar" hidden>
+            <div class="bulk-bar-top">
+              <span id="bulkBarTitle" class="bulk-bar-title">0 seleccionadas</span>
+              <div class="bulk-bar-actions">
+                <button id="btnBulkQuickDate" type="button" class="btn btn-sm">Fecha / Hora</button>
+                <button id="btnBulkQuickPrio" type="button" class="btn btn-sm">Configurar lote…</button>
+                <button id="btnBulkDuplicate" type="button" class="btn btn-sm">Duplicar</button>
+                <button id="btnBulkDelete" type="button" class="btn btn-sm btn-danger-ghost">Eliminar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="globalAlertsContainer"></div>
+          <div id="importReportContainer"></div>
+
+          <div id="previewList" class="preview-list"></div>
+          <div id="loadMoreWrap" class="load-more-wrap" hidden>
+            <button id="btnLoadMore" type="button" class="btn btn-sm">Mostrar más tareas</button>
+          </div>
+        </div>
+
+        <div class="import-bar">
+          <div id="progressWrap" class="progress-wrap" hidden>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--bp-text-secondary);">
+              <span id="progressLabel">Importando…</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressFill" class="progress-fill"></div>
+            </div>
+          </div>
+          <div id="importSummaryText" class="import-summary-text">
+            Pega tareas, elige una plantilla o pulsa "+ Nueva tarea".
+          </div>
+          <button id="btnRunImport" type="button" class="btn btn-primary" disabled>
+            Importar tareas
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Editor Visual de Tarea -->
+  <div id="taskModalBackdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-dialog glass-surface">
+      <div class="modal-header">
+        <h2 id="taskModalTitle">Editor visual de tarea</h2>
+        <button id="btnCloseTaskModal" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar">✕</button>
+      </div>
+      <form id="taskVisualForm" class="modal-body">
+        <div class="field">
+          <label for="edTitle">Título de la tarea *</label>
+          <input id="edTitle" type="text" class="input" required placeholder="Ej: Enviar informe financiero" />
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="edProject">Proyecto</label>
+            <input id="edProject" type="text" class="input" list="projectsDatalist" placeholder="Sin proyecto (Bandeja de entrada)" />
+            <datalist id="projectsDatalist"></datalist>
+          </div>
+          <div class="field">
+            <label for="edTags">Etiquetas (separadas por coma)</label>
+            <input id="edTags" type="text" class="input" placeholder="Ej: finanzas, urgente" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label>Prioridad</label>
+            <div class="priority-group" id="edPriorityGroup">
+              <button type="button" class="prio-btn active" data-prio="">Ninguna</button>
+              <button type="button" class="prio-btn" data-prio="1">Baja</button>
+              <button type="button" class="prio-btn" data-prio="2">Media</button>
+              <button type="button" class="prio-btn" data-prio="3">Alta</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="edEstimate">Tiempo estimado</label>
+            <input id="edEstimate" type="text" class="input" placeholder="Ej: 30m, 1h 30m, 1.5h" />
+          </div>
+        </div>
+
+        <div class="section-divider">Planificación y recordatorio</div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="edDueDate">Fecha planificada</label>
+            <div class="input-with-btn">
+              <input id="edDueDate" type="date" class="input" />
+              <button id="btnPickDueCal" type="button" class="btn btn-icon" title="Abrir calendario interactivo" aria-label="Calendario fecha planificada">📅</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="edDueTime">Hora planificada</label>
+            <input id="edDueTime" type="time" class="input" />
+          </div>
+          <div class="field">
+            <label for="edReminder">Recordatorio / Alarma</label>
+            <select id="edReminder" class="select">
+              <option value="">Sin recordatorio</option>
+              <option value="at_time">A la hora exacta</option>
+              <option value="5m">5 minutos antes</option>
+              <option value="15m">15 minutos antes</option>
+              <option value="30m">30 minutos antes</option>
+              <option value="1h">1 hora antes</option>
+              <option value="1d">1 día antes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-divider">Fecha límite (Deadline) y alarma</div>
+        <div class="form-grid-3">
+          <div class="field">
+            <label for="edDeadlineDate">Fecha límite</label>
+            <div class="input-with-btn">
+              <input id="edDeadlineDate" type="date" class="input" />
+              <button id="btnPickDeadlineCal" type="button" class="btn btn-icon" title="Abrir calendario interactivo" aria-label="Calendario fecha límite">📅</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="edDeadlineTime">Hora límite</label>
+            <input id="edDeadlineTime" type="time" class="input" />
+          </div>
+          <div class="field">
+            <label for="edDeadlineReminder">Alarma de límite</label>
+            <select id="edDeadlineReminder" class="select">
+              <option value="">Sin alarma</option>
+              <option value="at_time">A la hora exacta</option>
+              <option value="15m">15 minutos antes</option>
+              <option value="1h">1 hora antes</option>
+              <option value="1d">1 día antes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section-divider">Recurrencia</div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="edRepeatType">Frecuencia</label>
+            <select id="edRepeatType" class="select">
+              <option value="">Sin recurrencia</option>
+              <option value="DAILY">Diaria</option>
+              <option value="MONDAY_TO_FRIDAY">Lunes a viernes</option>
+              <option value="WEEKLY_CURRENT_WEEKDAY">Semanal</option>
+              <option value="MONTHLY_CURRENT_DATE">Mensual</option>
+              <option value="MONTHLY_FIRST_DAY">Mensual (primer día)</option>
+              <option value="MONTHLY_LAST_DAY">Mensual (último día)</option>
+              <option value="YEARLY_CURRENT_DATE">Anual</option>
+              <option value="CUSTOM">Personalizada…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edRepeatUntil">Repetir hasta (opcional)</label>
+            <input id="edRepeatUntil" type="date" class="input" />
+          </div>
+        </div>
+
+        <div id="edRepeatCustomBox" hidden style="display:flex;flex-direction:column;gap:10px;">
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="edRepeatEvery">Cada</label>
+              <input id="edRepeatEvery" type="number" min="1" max="1000" value="1" class="input" />
+            </div>
+            <div class="field">
+              <label for="edRepeatCycle">Unidad</label>
+              <select id="edRepeatCycle" class="select">
+                <option value="DAILY">Día(s)</option>
+                <option value="WEEKLY">Semana(s)</option>
+                <option value="MONTHLY">Mes(es)</option>
+                <option value="YEARLY">Año(s)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="edRepeatWeekdaysWrap" class="field" hidden>
+            <label>Días de la semana</label>
+            <div class="weekday-group" id="edWeekdaysGroup">
+              <button type="button" class="weekday-btn" data-day="monday">Lun</button>
+              <button type="button" class="weekday-btn" data-day="tuesday">Mar</button>
+              <button type="button" class="weekday-btn" data-day="wednesday">Mié</button>
+              <button type="button" class="weekday-btn" data-day="thursday">Jue</button>
+              <button type="button" class="weekday-btn" data-day="friday">Vie</button>
+              <button type="button" class="weekday-btn" data-day="saturday">Sáb</button>
+              <button type="button" class="weekday-btn" data-day="sunday">Dom</button>
+            </div>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-label">
+              <input id="edRepeatSkipOverdue" type="checkbox" />
+              Omitir repeticiones atrasadas
+            </label>
+            <label class="toggle-label">
+              <input id="edRepeatFromCompletion" type="checkbox" />
+              Contar desde fecha de completado
+            </label>
+          </div>
+        </div>
+
+        <div class="section-divider">Notas y subtareas</div>
+        <div class="field">
+          <label for="edNotes">Notas (admite Markdown)</label>
+          <textarea id="edNotes" class="textarea-sm" placeholder="Detalles, enlaces o checklist adicional…"></textarea>
+        </div>
+
+        <div class="field">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <label>Subtareas</label>
+            <button id="btnAddSubtaskRow" type="button" class="btn btn-sm">+ Añadir subtarea</button>
+          </div>
+          <div id="edSubtasksList" class="subtask-editor-list"></div>
+        </div>
+
+        <label class="toggle-label">
+          <input id="edIsDone" type="checkbox" />
+          Marcar tarea como ya completada
+        </label>
+      </form>
+      <div class="modal-footer">
+        <button id="btnCancelTaskModal" type="button" class="btn">Cancelar</button>
+        <button id="btnSaveTaskModal" type="button" class="btn btn-primary">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Configuración Masiva (Editar varias tareas simultáneamente) -->
+  <div id="bulkModalBackdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle">
+    <div class="modal-dialog glass-surface">
+      <div class="modal-header">
+        <h2 id="bulkModalTitle">Configuración masiva</h2>
+        <button id="btnCloseBulkModal" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin:0;font-size:12.5px;color:var(--bp-text-muted);">
+          Solo los campos que modifiques se aplicarán a las <strong id="bulkModalCount">0</strong> tareas seleccionadas.
+        </p>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bulkProject">Asignar proyecto</label>
+            <input id="bulkProject" type="text" class="input" list="projectsDatalist" placeholder="(Sin cambios)" />
+          </div>
+          <div class="field">
+            <label for="bulkAddTag">Añadir etiqueta</label>
+            <input id="bulkAddTag" type="text" class="input" placeholder="Ej: prioridad-q4" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bulkPriority">Cambiar prioridad</label>
+            <select id="bulkPriority" class="select">
+              <option value="__keep__">(Sin cambios)</option>
+              <option value="">Quitar prioridad</option>
+              <option value="3">Alta (P1)</option>
+              <option value="2">Media (P2)</option>
+              <option value="1">Baja (P3)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bulkReminder">Cambiar recordatorio</label>
+            <select id="bulkReminder" class="select">
+              <option value="__keep__">(Sin cambios)</option>
+              <option value="">Sin recordatorio</option>
+              <option value="at_time">A la hora exacta</option>
+              <option value="5m">5 min antes</option>
+              <option value="15m">15 min antes</option>
+              <option value="30m">30 min antes</option>
+              <option value="1h">1 hora antes</option>
+              <option value="1d">1 día antes</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bulkDueDate">Fecha planificada</label>
+            <div class="input-with-btn">
+              <input id="bulkDueDate" type="date" class="input" />
+              <button id="btnBulkPickDueCal" type="button" class="btn btn-icon" aria-label="Calendario fecha planificada">📅</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bulkDueTime">Hora planificada</label>
+            <input id="bulkDueTime" type="time" class="input" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="bulkDeadlineDate">Fecha límite</label>
+            <div class="input-with-btn">
+              <input id="bulkDeadlineDate" type="date" class="input" />
+              <button id="btnBulkPickDeadlineCal" type="button" class="btn btn-icon" aria-label="Calendario fecha límite">📅</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bulkDeadlineTime">Hora límite</label>
+            <input id="bulkDeadlineTime" type="time" class="input" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelBulkModal" type="button" class="btn">Cancelar</button>
+        <button id="btnApplyBulkModal" type="button" class="btn btn-primary">Aplicar a seleccionadas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Calendario Interactivo y Selector de Hora -->
+  <div id="calendarModalBackdrop" class="modal-backdrop z-top" hidden role="dialog" aria-modal="true" aria-labelledby="calModalTitle">
+    <div class="modal-dialog modal-sm glass-surface">
+      <div class="modal-header">
+        <h2 id="calModalTitle">Seleccionar fecha y hora</h2>
+        <button id="btnCloseCalModal" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cal-presets">
+          <button type="button" class="btn btn-sm" data-cal-preset="today">Hoy</button>
+          <button type="button" class="btn btn-sm" data-cal-preset="tomorrow">Mañana</button>
+          <button type="button" class="btn btn-sm" data-cal-preset="monday">Próx. lunes</button>
+          <button type="button" class="btn btn-sm" data-cal-preset="week">+7 días</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-cal-preset="clear">Quitar</button>
+        </div>
+
+        <div class="cal-nav">
+          <button id="btnCalPrev" type="button" class="btn btn-icon" aria-label="Mes anterior">‹</button>
+          <span id="calMonthLabel" class="cal-month-label">Diciembre 2026</span>
+          <button id="btnCalNext" type="button" class="btn btn-icon" aria-label="Mes siguiente">›</button>
+        </div>
+
+        <div class="cal-grid" aria-hidden="true">
+          <div class="cal-dow">L</div>
+          <div class="cal-dow">M</div>
+          <div class="cal-dow">X</div>
+          <div class="cal-dow">J</div>
+          <div class="cal-dow">V</div>
+          <div class="cal-dow">S</div>
+          <div class="cal-dow">D</div>
+        </div>
+        <div id="calDaysGrid" class="cal-grid"></div>
+
+        <div class="section-divider">Hora rápida (opcional)</div>
+        <div id="calTimeChips" class="time-chips">
+          <button type="button" class="time-chip" data-cal-time="">Todo el día</button>
+          <button type="button" class="time-chip" data-cal-time="08:00">08:00</button>
+          <button type="button" class="time-chip" data-cal-time="09:00">09:00</button>
+          <button type="button" class="time-chip" data-cal-time="10:00">10:00</button>
+          <button type="button" class="time-chip" data-cal-time="12:00">12:00</button>
+          <button type="button" class="time-chip" data-cal-time="15:00">15:00</button>
+          <button type="button" class="time-chip" data-cal-time="18:00">18:00</button>
+          <button type="button" class="time-chip" data-cal-time="20:00">20:00</button>
+        </div>
+        <div class="field">
+          <label for="calCustomTime">Hora exacta personalizada</label>
+          <input id="calCustomTime" type="time" class="input" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelCalModal" type="button" class="btn">Cancelar</button>
+        <button id="btnConfirmCalModal" type="button" class="btn btn-primary">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Biblioteca de Plantillas Reutilizables -->
+  <div id="templatesModalBackdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="templatesModalTitle">
+    <div class="modal-dialog glass-surface">
+      <div class="modal-header">
+        <h2 id="templatesModalTitle">Plantillas reutilizables</h2>
+        <button id="btnCloseTemplatesModal" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-divider" style="border-top:none;padding-top:0;">Plantillas listas para usar</div>
+        <div id="builtInTemplatesGrid" class="templates-grid"></div>
+
+        <div class="section-divider">Mis plantillas guardadas</div>
+        <div class="input-with-btn">
+          <input id="newTemplateNameInput" type="text" class="input" placeholder="Nombre para guardar tu entrada actual como plantilla…" />
+          <button id="btnSaveCurrentTemplate" type="button" class="btn btn-primary">Guardar actual</button>
+        </div>
+        <div id="customTemplatesGrid" class="templates-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnOkTemplatesModal" type="button" class="btn">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Guía y Ejemplos Interactivos -->
+  <div id="helpModalBackdrop" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-dialog glass-surface">
+      <div class="modal-header">
+        <h2 id="helpModalTitle">Guía interactiva de formatos</h2>
+        <button id="btnCloseHelpModal" type="button" class="btn btn-icon btn-ghost" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" data-try-example="text">Probar Texto estructurado</button>
+          <button type="button" class="btn btn-sm" data-try-example="ai">Probar Texto IA</button>
+          <button type="button" class="btn btn-sm" data-try-example="csv">Probar CSV</button>
+          <button type="button" class="btn btn-sm" data-try-example="json">Probar JSON</button>
+        </div>
+        <table class="syntax-table">
+          <thead>
+            <tr>
+              <th>Elemento</th>
+              <th>Sintaxis</th>
+              <th>Ejemplo</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Proyecto</td><td><code>[Nombre]</code> o <code>+Nombre</code></td><td><code>[Trabajo]</code></td></tr>
+            <tr><td>Subtarea</td><td>Sangría (2 espacios / Tab)</td><td><code>&nbsp;&nbsp;Revisar borrador</code></td></tr>
+            <tr><td>Etiquetas</td><td><code>#etiqueta</code></td><td><code>#urgente #equipo</code></td></tr>
+            <tr><td>Prioridad</td><td><code>p1</code>, <code>p2</code>, <code>p3</code></td><td><code>p1</code> (Alta), <code>p2</code> (Media)</td></tr>
+            <tr><td>Fecha y hora</td><td><code>@fecha [HH:MM]</code></td><td><code>@mañana 09:30</code></td></tr>
+            <tr><td>Fecha límite</td><td><code>!fecha [HH:MM]</code></td><td><code>!2026-12-24 18:00</code></td></tr>
+            <tr><td>Recordatorios</td><td><code>recordar:15m</code> / <code>alarma-limite:1h</code></td><td><code>recordar:15m</code></td></tr>
+            <tr><td>Estimación</td><td><code>~30m</code>, <code>1h30m</code>, <code>1.5h</code></td><td><code>~45m</code></td></tr>
+            <tr><td>Notas</td><td><code>((texto))</code></td><td><code>((Traer laptop))</code></td></tr>
+            <tr><td>Recurrencia</td><td><code>repetir:tipo</code> y <code>hasta:fecha</code></td><td><code>repetir:laboral</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <button id="btnOkHelpModal" type="button" class="btn btn-primary">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú contextual de tres puntos para acciones de tarjeta -->
+  <div id="cardActionMenu" class="card-menu-popover glass-surface" hidden role="menu" aria-label="Acciones de tarea">
+    <button type="button" class="card-menu-item" role="menuitem" data-menu-action="edit">Editar tarea</button>
+    <button type="button" class="card-menu-item" role="menuitem" data-menu-action="move-up">Subir posición</button>
+    <button type="button" class="card-menu-item" role="menuitem" data-menu-action="move-down">Bajar posición</button>
+    <button type="button" class="card-menu-item" role="menuitem" data-menu-action="dup">Duplicar tarea</button>
+    <div class="card-menu-sep" role="separator"></div>
+    <button type="button" class="card-menu-item danger" role="menuitem" data-menu-action="delete">Eliminar tarea</button>
+  </div>
+
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
